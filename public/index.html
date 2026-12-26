@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CampusPlan — планировщик учебных задач">
+  <title>CampusPlan — учебный планировщик</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#tasks" aria-label="CampusPlan, главная">
+        <span class="brand-mark" aria-hidden="true">CP</span>
+        <span>CampusPlan<small>Учебный планировщик</small></span>
+      </a>
+      <nav class="tabs" aria-label="Разделы">
+        <button class="tab active" id="tasksTab" type="button" aria-controls="tasksView" aria-current="page">Мои задачи</button>
+        <button class="tab" id="templatesTab" type="button" aria-controls="templatesView">Шаблоны</button>
+      </nav>
+      <button class="button primary top-add" id="topAdd" type="button"><span aria-hidden="true">+</span> Новая задача</button>
+    </div>
+  </header>
+  <main class="shell" id="main">
+    <section id="tasksView" class="view">
+      <div class="page-heading">
+        <div>
+          <div class="today" id="todayText"></div>
+          <h1>Мои задачи</h1>
+          <p>Планируйте учебную неделю и следите за сроками.</p>
+        </div>
+        <div class="view-actions"><button class="button secondary" type="button" id="exportBtn">Экспорт JSON</button></div>
+      </div>
+      <section class="summary" aria-label="Статистика задач">
+        <div class="stat"><span class="stat-label">Всего задач</span><strong id="statTotal">0</strong><small>В вашем плане</small></div>
+        <div class="stat"><span class="stat-label">В работе</span><strong id="statActive">0</strong><small>Нужно завершить</small></div>
+        <div class="stat"><span class="stat-label">До 3 дней</span><strong id="statSoon">0</strong><small>Ближайшие сроки</small></div>
+        <div class="stat progress-stat"><span class="stat-label">Выполнено</span><strong id="statDone">0%</strong><div class="bar" role="progressbar" aria-label="Доля выполненных задач" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><span></span></div></div>
+      </section>
+      <section class="panel task-panel" aria-labelledby="taskListTitle">
+        <div class="panel-head"><div><h2 id="taskListTitle">Список задач</h2><p id="resultCount" aria-live="polite"></p></div><button class="button primary" id="addTaskBtn" type="button">+ Добавить</button></div>
+        <div class="filters">
+          <label class="search-field"><span>Поиск</span><input id="taskSearch" type="search" placeholder="Название, предмет или описание" autocomplete="off"></label>
+          <label><span>Статус</span><select id="statusFilter"><option value="all">Все</option><option value="todo">К выполнению</option><option value="progress">В работе</option><option value="done">Выполнено</option></select></label>
+          <label><span>Приоритет</span><select id="priorityFilter"><option value="all">Все</option><option value="high">Высокий</option><option value="medium">Средний</option><option value="low">Низкий</option></select></label>
+          <label><span>Сортировка</span><select id="sortFilter"><option value="due">По сроку</option><option value="priority">По приоритету</option><option value="newest">Сначала новые</option><option value="title">По названию</option></select></label>
+        </div>
+        <div class="filter-foot"><button class="text-button" id="resetFilters" type="button">Сбросить фильтры</button></div>
+        <div id="taskList" class="task-list"></div>
+        <div class="empty" id="taskEmpty" hidden><span class="empty-symbol" aria-hidden="true">✓</span><h3 id="emptyTitle">Задач пока нет</h3><p id="emptyText">Добавьте первую задачу или выберите готовый шаблон.</p><button class="button secondary" id="emptyAction" type="button">Добавить задачу</button></div>
+      </section>
+    </section>
+    <section id="templatesView" class="view" hidden>
+      <div class="page-heading"><div><h1>Учебные шаблоны</h1><p>Выберите готовую задачу из каталога, настройте срок и добавьте в свой план.</p></div><button class="button secondary" id="reloadTemplates" type="button">Обновить каталог</button></div>
+      <section class="panel template-panel">
+        <div class="panel-head"><div><h2>Каталог шаблонов</h2><p id="templateCount" aria-live="polite">Запрашиваем данные API</p></div></div>
+        <div class="filters template-filters">
+          <label class="search-field"><span>Поиск</span><input id="templateSearch" type="search" placeholder="Найти учебный шаблон"></label>
+          <label><span>Предмет</span><select id="templateSubject"><option value="all">Все предметы</option></select></label>
+        </div>
+        <div id="templateState" class="empty" role="status" aria-live="polite"></div>
+        <div id="templateList" class="template-grid"></div>
+      </section>
+    </section>
+  </main>
+  <footer class="footer"><div>CampusPlan · Курсовой проект по frontend-разработке</div><div>Данные задач хранятся в вашем браузере.</div></footer>
+  <dialog id="taskDialog" aria-labelledby="dialogTitle">
+    <form id="taskForm" novalidate>
+      <div class="dialog-head"><div><h2 id="dialogTitle">Новая задача</h2><p>Заполните основные сведения.</p></div><button class="icon-button" id="closeDialog" type="button" aria-label="Закрыть">×</button></div>
+      <label class="form-field"><span>Название *</span><input id="titleInput" maxlength="160" placeholder="Например, подготовить отчёт" required></label>
+      <div class="form-grid">
+        <label class="form-field"><span>Предмет *</span><input id="subjectInput" maxlength="80" placeholder="Программирование" required></label>
+        <label class="form-field"><span>Срок *</span><input id="dueInput" type="date" required></label>
+        <label class="form-field"><span>Приоритет</span><select id="priorityInput"><option value="low">Низкий</option><option value="medium" selected>Средний</option><option value="high">Высокий</option></select></label>
+        <label class="form-field"><span>Статус</span><select id="statusInput"><option value="todo">К выполнению</option><option value="progress">В работе</option><option value="done">Выполнено</option></select></label>
+      </div>
+      <label class="form-field"><span>Описание</span><textarea id="descriptionInput" maxlength="500" rows="3" placeholder="Что необходимо сделать?"></textarea></label>
+      <div id="formError" class="form-error" role="alert" hidden></div>
+      <div class="dialog-actions"><button class="button secondary" id="cancelDialog" type="button">Отмена</button><button class="button primary" type="submit" id="saveTask">Сохранить</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="js/app.mjs"></script>
+</body>
+</html>

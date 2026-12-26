@@ -1,0 +1,48 @@
+// Дополнительная сквозная проверка в настоящем браузере. Запускается отдельно.
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+const base = process.env.CAMPUSPLAN_URL || 'http://127.0.0.1:8000';
+await mkdir('screenshots', {recursive:true});
+const browser = await chromium.launch({headless:true});
+try {
+  const context = await browser.newContext({viewport:{width:1366,height:1050}});
+  const page = await context.newPage();
+  await page.goto(base);
+  await page.locator('.task').first().waitFor();
+  assert.equal(await page.locator('.task').count(),4);
+  await page.screenshot({path:'screenshots/01-dashboard.png',fullPage:true});
+  await page.locator('#addTaskBtn').click();
+  await page.locator('#saveTask').click();
+  assert.equal(await page.locator('#formError').isVisible(),true);
+  await page.screenshot({path:'screenshots/02-validation.png'});
+  await page.locator('#titleInput').fill('<b>Тестовая задача</b>');
+  await page.locator('#subjectInput').fill('Информатика');
+  await page.locator('#saveTask').click();
+  await page.locator('.task-title').filter({hasText:'<b>Тестовая задача</b>'}).waitFor();
+  assert.equal(await page.locator('.task-title b').count(),0);
+  await page.reload();
+  await page.locator('.task-title').filter({hasText:'<b>Тестовая задача</b>'}).waitFor();
+  await page.locator('#taskSearch').fill('Тестовая задача');
+  await page.waitForFunction(()=>document.querySelectorAll('.task').length===1);
+  await page.locator('.task-check').click();
+  assert.equal(await page.locator('.task-check').getAttribute('aria-pressed'),'true');
+  await page.locator('#templatesTab').click();
+  await page.locator('.template-card').first().waitFor();
+  assert.equal(await page.locator('.template-card').count(),10);
+  await page.screenshot({path:'screenshots/03-templates.png',fullPage:true});
+  await page.route('**/api/templates',route=>route.fulfill({status:503,body:'{}'}));
+  await page.locator('#reloadTemplates').click();
+  await page.locator('[data-retry]').waitFor();
+  await page.screenshot({path:'screenshots/04-api-error.png'});
+  await page.unroute('**/api/templates');
+  await page.locator('[data-retry]').click();
+  await page.locator('.template-card').first().waitFor();
+  await page.locator('[data-template]').first().click();
+  await page.locator('#saveTask').click();
+  await page.locator('#tasksView').waitFor();
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+  await page.screenshot({path:'screenshots/05-mobile.png',fullPage:true});
+  console.log('Сквозные проверки выполнены. Снимки: screenshots/');
+} finally { await browser.close(); }
